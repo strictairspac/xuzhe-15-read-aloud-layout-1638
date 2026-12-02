@@ -11,6 +11,18 @@ export type Result = { headline: string; summary: string; metrics: Metric[]; fin
 export type Parameters = Record<string, InputValue>
 
 export type Role = 'operator' | 'reviewer' | 'reader'
-export type Snapshot = { id: string; at: string; scenario: string; parameters: Parameters; inputs: string[]; result: Result }
+
+export type ConflictReason = 'phrase' | 'duplicate' | 'field' | 'delete'
+/** 两个标签页改到同一处时保留的两版原稿，等待编辑定稿。null 表示“删除这一段”。 */
+export type Conflict = {
+  id: string
+  itemId: string
+  at: string
+  reason: ConflictReason
+  note: string
+  variants: [Item | null, Item | null]
+}
+
+export type Snapshot = { id: string; at: string; scenario: string; parameters: Parameters; inputs: string[]; revisions: Record<string, string>; result: Result }
 export type Handoff = { runId: string; at: string; note: string }
-export type State = { items: Item[]; runs: Snapshot[]; handoffs: Handoff[]; role: Role }
+export type State = { items: Item[]; runs: Snapshot[]; handoffs: Handoff[]; conflicts: Conflict[]; role: Role }

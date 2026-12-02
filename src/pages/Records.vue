@@ -9,13 +9,18 @@ import { useWorkspace, workspace } from '../store'
 import SectionHead from '../components/SectionHead.vue'
 import RecordTable from '../components/RecordTable.vue'
 import RecordEditor from '../components/RecordEditor.vue'
+import ConflictPanel from '../components/ConflictPanel.vue'
 
 const app = useWorkspace()
 const query = ref('')
 const group = ref('')
 const edited = ref<Item>()
+const error = ref('')
 const editable = computed(() => app.state.role === 'operator')
 const visible = computed(() => matchingRecords(app.state.items, query.value, group.value))
+function resolve(id: string, choice: 0 | 1) {
+  error.value = workspace.resolve(id, choice)
+}
 </script>
 
 <template>
@@ -23,6 +28,8 @@ const visible = computed(() => matchingRecords(app.state.items, query.value, gro
     <SectionHead :title="meta.modules[1]" hint="筛选本批资料。演算可直接引用这里的记录。">
       <AppButton v-if="editable" primary @click="edited = emptyRecord(fields)">新增记录</AppButton>
     </SectionHead>
+    <ConflictPanel :conflicts="app.state.conflicts" :editable="editable" @resolve="resolve" />
+    <p v-if="error" class="feedback" role="alert">{{ error }}</p>
     <section class="panel">
       <div class="filters">
         <label class="field"><span>搜索记录</span><input v-model="query" type="search" placeholder="名称、分组、备注或字段值" /></label>
@@ -31,7 +38,7 @@ const visible = computed(() => matchingRecords(app.state.items, query.value, gro
         </label>
         <small>{{ visible.length }} / {{ app.state.items.length }} 条</small>
       </div>
-      <RecordTable :items="visible" :fields="fields" :editable="editable" @edit="edited = $event" />
+      <RecordTable :items="visible" :fields="fields" :editable="editable" :pending="app.state.conflicts.map(entry => entry.itemId)" @edit="edited = $event" />
     </section>
     <RecordEditor v-if="edited && editable" :source="edited" :on-save="workspace.save" :on-remove="workspace.remove" @close="edited = undefined" />
   </main>
